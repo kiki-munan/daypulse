@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DayPulse 🌱 · 2026/11/30</title>
+  <style>
+    :root {
+      --bg: #faf9f6; --surface: #ffffff; --border: #e8e4dc;
+      --text-primary: #1a1a18; --text-secondary: #6b6860; --text-muted: #9e9b94;
+      --accent: #c4653a; --accent-light: #f5ede8; --tag-bg: #f0ede6;
+      --font-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      --font-serif: 'Georgia', 'Noto Serif SC', serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text-primary); font-family: var(--font-sans); min-height: 100vh; }
+    .site-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 40px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .site-title { font-family: var(--font-serif); font-size: 22px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-primary); }
+    .site-title span { color: var(--accent); }
+    .header-date { font-size: 13px; color: var(--text-muted); letter-spacing: 0.06em; }
+    .layout { display: flex; max-width: 1200px; margin: 0 auto; padding: 32px 24px; gap: 32px; }
+    .sidebar { width: 200px; flex-shrink: 0; transition: width 0.25s ease; position: relative; }
+    .sidebar.collapsed { width: 32px; }
+    .sidebar-inner { overflow: hidden; transition: opacity 0.2s ease; }
+    .sidebar.collapsed .sidebar-inner { opacity: 0; pointer-events: none; }
+    .sidebar-label { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 12px; white-space: nowrap; }
+    .date-list { list-style: none; }
+    .date-list li { margin-bottom: 4px; }
+    .date-list a { display: block; padding: 8px 12px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); text-decoration: none; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+    .date-list a:hover, .date-list a.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+    .sidebar-toggle { position: absolute; top: 0; right: -12px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); z-index: 10; transition: background 0.15s, color 0.15s; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .sidebar-toggle:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+    .main-content { flex: 1; min-width: 0; }
+    .day-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 2px solid var(--border); }
+    .day-date { font-size: 28px; font-weight: 700; font-family: var(--font-serif); color: var(--text-primary); }
+    .day-week { font-size: 13px; color: var(--text-muted); }
+    .section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
+    .section-header { padding: 18px 24px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .section-icon { font-size: 16px; }
+    .section-title { font-size: 14px; font-weight: 600; color: var(--text-primary); letter-spacing: 0.03em; }
+    .section-subtitle { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+    .section-body { padding: 20px 24px; }
+    .news-panel { margin-bottom: 20px; }
+    .news-panel:last-child { margin-bottom: 0; }
+    .news-panel-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+    .news-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .news-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .news-item-title { font-size: 13.5px; font-weight: 500; color: var(--text-primary); line-height: 1.5; margin-bottom: 4px; }
+    .news-item-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 6px; }
+    .news-item-link { font-size: 11px; color: var(--accent); text-decoration: none; opacity: 0.8; }
+    .news-item-link:hover { opacity: 1; text-decoration: underline; }
+    .trend-item { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .trend-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .trend-rank { width: 24px; height: 24px; border-radius: 50%; background: var(--tag-bg); color: var(--text-secondary); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .trend-rank.hot { background: var(--accent); color: white; }
+    .trend-content { flex: 1; }
+    .trend-title { font-size: 13.5px; font-weight: 500; margin-bottom: 4px; line-height: 1.4; }
+    .trend-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
+    .trend-obs { font-size: 12px; color: var(--text-secondary); line-height: 1.6; background: var(--tag-bg); padding: 6px 10px; border-radius: 6px; margin-top: 6px; }
+    .trend-source { font-size: 11px; margin-top: 6px; }
+    .trend-source a { color: var(--accent); text-decoration: none; opacity: 0.8; }
+    .trend-source a:hover { opacity: 1; text-decoration: underline; }
+    .learning-label { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; background: var(--accent); color: white; padding: 2px 8px; border-radius: 4px; margin-bottom: 12px; }
+    .learning-title { font-size: 18px; font-weight: 700; font-family: var(--font-serif); color: var(--text-primary); margin-bottom: 6px; line-height: 1.4; }
+    .learning-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+    .learning-body { font-size: 13.5px; color: var(--text-secondary); line-height: 1.8; }
+    .learning-body p { margin-bottom: 10px; }
+    .learning-body strong { color: var(--text-primary); }
+    .learning-source { margin-top: 16px; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 12px; }
+    .learning-source a { color: var(--accent); text-decoration: none; }
+    .learning-source a:hover { text-decoration: underline; }
+    .festival-banner { width: 100%; height: 180px; object-fit: cover; object-position: center; display: block; background: var(--tag-bg); }
+    .festival-banner-placeholder { width: 100%; height: 180px; display: flex; align-items: center; justify-content: center; font-size: 48px; background: linear-gradient(135deg, #1a1a2e 0%, #c4653a 60%, #f5ede8 100%); }
+    .festival-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; margin-top: 20px; }
+    .festival-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; background: var(--tag-bg); color: var(--text-muted); }
+    .festival-tag.highlight { background: var(--accent); color: white; }
+    .festival-name { font-size: 22px; font-weight: 700; font-family: var(--font-serif); color: var(--text-primary); margin-bottom: 4px; }
+    .festival-name-en { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+    .festival-block { margin-bottom: 20px; }
+    .festival-block:last-child { margin-bottom: 0; }
+    .festival-block-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .festival-block-body { font-size: 13.5px; color: var(--text-secondary); line-height: 1.8; }
+    .festival-block-body p { margin-bottom: 8px; }
+    .festival-block-body strong { color: var(--text-primary); }
+    .festival-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
+    .festival-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .festival-stat-num { font-size: 18px; font-weight: 700; color: var(--accent); font-family: var(--font-serif); }
+    .festival-stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .festival-insight { background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 12px 16px; margin-top: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+    .festival-insight strong { color: var(--accent); }
+    .knowledge-theme { display: inline-block; font-size: 11px; color: var(--text-muted); background: var(--tag-bg); padding: 3px 10px; border-radius: 20px; margin-bottom: 14px; letter-spacing: 0.04em; }
+    .knowledge-headline { font-size: 20px; font-weight: 700; font-family: var(--font-serif); color: var(--text-primary); margin-bottom: 6px; }
+    .knowledge-tagline { font-size: 13px; color: var(--accent); font-style: italic; margin-bottom: 16px; }
+    .knowledge-intro { font-size: 13.5px; color: var(--text-secondary); line-height: 1.8; margin-bottom: 18px; }
+    .knowledge-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .knowledge-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .knowledge-card-img { width: 100%; height: 130px; object-fit: cover; object-position: top; background: var(--tag-bg); display: block; }
+    .knowledge-card-img-placeholder { width: 100%; height: 130px; background: linear-gradient(135deg, var(--tag-bg) 0%, var(--border) 100%); display: flex; align-items: center; justify-content: center; font-size: 32px; }
+    .knowledge-card-body { padding: 12px; }
+    .knowledge-card-name { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px; }
+    .knowledge-card-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+    .knowledge-card-work { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+    .knowledge-coda { font-size: 13px; color: var(--text-secondary); line-height: 1.8; border-left: 3px solid var(--accent); padding-left: 14px; font-style: italic; }
+    .site-footer { text-align: center; padding: 32px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 24px; }
+    @media (max-width: 768px) { .layout { flex-direction: column; padding: 16px; } .sidebar { width: 100%; } .site-header { padding: 16px 20px; } .knowledge-cards { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-title">DayPulse <span>🌱</span></div>
+  <div class="header-date">每个工作日 09:45 更新</div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <button class="sidebar-toggle" id="sidebarToggle" title="收起/展开" onclick="toggleSidebar()">◀</button>
+    <div class="sidebar-inner">
+    <div class="sidebar-label">归档日期</div>
+    <ul class="date-list">
+      <li><a href="/daypulse/2026/11/30/index.html" class="active">2026 / 11 / 30</a></li>
+      <li><a href="/daypulse/2026/11/27/index.html">2026 / 11 / 27</a></li>
+      <li><a href="/daypulse/2026/11/26/index.html">2026 / 11 / 26</a></li>
+      <li><a href="/daypulse/2026/11/25/index.html">2026 / 11 / 25</a></li>
+      <li><a href="/daypulse/2026/11/24/index.html">2026 / 11 / 24</a></li>
+      <li><a href="/daypulse/2026/11/23/index.html">2026 / 11 / 23</a></li>
+    </ul>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="day-header">
+      <div class="day-date">2026 · 11 · 30</div>
+      <div class="day-week">星期一 · 今天恰好是 Cyber Monday</div>
+    </div>
+
+    <!-- ① 新闻拼盘 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">🗞</span>
+        <span class="section-title">新闻拼盘</span>
+        <span class="section-subtitle">今日精选 · 6 板块</span>
+      </div>
+      <div class="section-body">
+
+        <div class="news-panel">
+          <div class="news-panel-title">宏观 · 经济</div>
+          <div class="news-item">
+            <div class="news-item-title">央行26年来首次大修存贷款利率规则，连发两部新规，2027年3月21日起施行</div>
+            <div class="news-item-desc">《人民币存贷款利率管理规定》与《大额存单管理办法》同步发布：计息天数等基础规则将调整，贷款逾期罚息不再"一刀切"，高息揽储有了清晰定义；大额存单个人认购起点不低于10万元、机构不低于500万元。过渡期内存量业务按新老划断处理，利率市场化进入规则统一的新阶段。</div>
+            <a class="news-item-link" href="https://finance.sina.com.cn/tech/roll/2026-11-30/doc-inkanhct3351117.shtml" target="_blank">→ 经济参考报/新浪</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">今晨发布：11月官方制造业PMI 49.4%，环比回升0.1个百分点，中小企业景气改善</div>
+            <div class="news-item-desc">国家统计局今早9:30公布数据：大型企业PMI 49.6%（-0.6pct），中型企业49.8%（+1.4pct）、小型企业47.8%（+0.3pct）。整体仍在荣枯线下，但结构上中小企业回暖明显——年末消费旺季与政策效应的传导值得持续跟踪。</div>
+            <a class="news-item-link" href="https://finance.sina.cn/2026-11-30/detail-inkannmr3300630.d.html" target="_blank">→ 国家统计局/新浪</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">科技 · AI</div>
+          <div class="news-item">
+            <div class="news-item-title">Karpathy让Claude用真实数据造了一张《文明》地图：7小时、45K行代码、31个官方数据源</div>
+            <div class="news-item-desc">Opus 5.5 自主下载解析 Census、BEA、NOAA 等31个美国公开数据源，把GDP变成金币产出、把产业专长变成城市区域，覆盖524个都会区、3100多个县，全部对齐到25公里六边形网格。这是Agent长程编码能力的一次直观展示——AI不再只写片段，而是独立完成一个完整的数据工程+游戏项目。</div>
+            <a class="news-item-link" href="https://aihot.virxact.com/" target="_blank">→ AIHOT</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">OpenAI正式反诉苹果，指控其获取未发布硬件机密；美国下令政府系统禁用DeepSeek</div>
+            <div class="news-item-desc">OpenAI指控苹果获取其未发布硬件机密并施压供应商限制合作，巨头间的AI硬件之争进入法律战阶段；另一边，美国政府系统禁用DeepSeek的指令让中美AI竞争继续升温。技术竞赛之外，规则与阵营的竞赛正在同步展开。</div>
+            <a class="news-item-link" href="https://renzhiwake.com/ai/daily/2026-11-30" target="_blank">→ 认知·AI决策简报</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">三星首款人形机器人定档明年1月CES，押注灵巧手；Perplexity称70%外部token消费已转向Agent</div>
+            <div class="news-item-desc">三星由联席CEO亲自过问机器人项目，RX实验室直言工厂客户要的是99.99%而非99%的成功率——人形机器人正从演示视频走向工业交付。同日国内优必选发布更轻更智能的Walker S3。而Perplexity的token结构变化说明：AI的使用方式正在从"对话"整体迁移到"代办"。</div>
+            <a class="news-item-link" href="https://recsysfrontier.substack.com/p/ai-2026-11-30" target="_blank">→ RecsysFrontier AI日报</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">行业 · 消费</div>
+          <div class="news-item">
+            <div class="news-item-title">黑五美国线上消费131亿美元超预期，同比+11.1%；今天Cyber Monday预计冲151亿美元</div>
+            <div class="news-item-desc">Adobe Analytics数据显示，黑色星期五线上支出达131亿美元，游戏与电子产品领涨；即将到来的网络星期一预计151亿美元、整个"网络周"475亿美元，均创历史纪录。在通胀阴影未散的背景下，美国消费者的"折扣仪式感"反而更强了。</div>
+            <a class="news-item-link" href="https://news.futunn.com/en/post/1005920218/us-online-spending-on-black-friday-reached-13-1-billion" target="_blank">→ 智通财经</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">黄金涨破3700美元大关，登上微博热搜，金饰消费与"攒金"话题再升温</div>
+            <div class="news-item-desc">金价突破关键整数关口，避险情绪与消费行为罕见同频：一边是投资盘的追涨讨论，一边是年轻人"金豆攒钱法"、古法金饰的内容热潮。黄金正在同时扮演避险资产与情绪消费品的双重角色。</div>
+            <a class="news-item-link" href="https://s.weibo.com/weibo?q=%E9%BB%84%E9%87%91%E6%B6%A8%E7%A0%B43700%E7%BE%8E%E5%85%83%E5%A4%A7%E5%85%B3" target="_blank">→ 微博热搜</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">娱乐 · 文化</div>
+          <div class="news-item">
+            <div class="news-item-title">"半个娱乐圈歌手在看蔡徐坤演唱会"，演出结束后与王子异聚餐再上热搜</div>
+            <div class="news-item-desc">蔡徐坤演唱会成为周末娱乐圈的社交中心，同行艺人的到场与互动被逐一放大解读。演唱会经济回暖的当下，一场演出的价值早已不止票房——它是艺人行业地位、社交网络与粉丝情感的多重展演。</div>
+            <a class="news-item-link" href="https://s.weibo.com/weibo?q=%E5%8D%8A%E4%B8%AA%E5%A8%B1%E4%B9%90%E5%9C%88%E6%AD%8C%E6%89%8B%E5%9C%A8%E7%9C%8B%E8%94%A1%E5%BE%90%E5%9D%A4%E6%BC%94%E5%94%B1%E4%BC%9A" target="_blank">→ 微博热搜</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">中国男篮客场不敌黎巴嫩，张镇麟错失绝杀空接，球队致歉、世预赛出线堪忧</div>
+            <div class="news-item-desc">最后一攻的空接扣篮弹框而出，中国男篮世预赛再吞苦果，"中国男篮致歉"冲上热搜。赵继伟、李弘权赛后回应，苏群、杨鸣等评论人集体发声。竞技体育的低谷时刻，也是公众情绪最汹涌的时刻。</div>
+            <a class="news-item-link" href="https://s.weibo.com/weibo?q=%E4%B8%AD%E5%9B%BD%E7%94%B7%E7%AF%AE%E8%87%B4%E6%AD%89" target="_blank">→ 微博热搜</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">品牌 · 营销</div>
+          <div class="news-item">
+            <div class="news-item-title">i茅台"11·29为你而i"品牌节启幕：从"平台定规则"到"用户说了算"</div>
+            <div class="news-item-desc">上线四年多的i茅台把年度品牌节做成了一次战略宣言：以"相聚、成长、聆听、陪伴"四大内核，在"全面向C"战略下把重心从卖货移向服务。"聆听用户是今年投入最多的一件事"——当一个卖方平台开始认真做用户关系，品牌节的性质就变了。</div>
+            <a class="news-item-link" href="http://stock.10jqka.com.cn/20261129/c682329938.shtml" target="_blank">→ 上证报/同花顺</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">"原来直播间那些下单了不一定是真的"上热搜，直播电商的数据信任问题被摆上台面</div>
+            <div class="news-item-desc">直播间"已下单"弹幕与真实成交之间的距离，成了公众讨论的焦点。当"氛围感成交"被识破，受损的不只是单个直播间，而是整个直播电商的信任基建。对品牌而言，真实感正在成为比GMV更稀缺的资产。</div>
+            <a class="news-item-link" href="https://s.weibo.com/weibo?q=%E5%8E%9F%E6%9D%A5%E7%9B%B4%E6%92%AD%E9%97%B4%E9%82%A3%E4%BA%9B%E4%B8%8B%E5%8D%95%E4%BA%86%E4%B8%8D%E4%B8%80%E5%AE%9A%E6%98%AF%E7%9C%9F%E7%9A%84" target="_blank">→ 微博热搜</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">国际 · 地缘</div>
+          <div class="news-item">
+            <div class="news-item-title">西班牙提前大选变天：桑切斯承认败选，人民党获议会绝对多数</div>
+            <div class="news-item-desc">执政八年多的左翼政府落幕，桑切斯致电人民党领导人费霍承认败选，表示将领导反对派。右翼阵营取得绝对多数，欧洲政治版图再向右倾斜一格；特朗普称"好消息"，马克龙祝贺费霍——大西洋两岸的反应本身就是新闻。</div>
+            <a class="news-item-link" href="https://www.news.cn/world/20261130/42777f6402f74d6a8bbc95fe9b3b56ff/c.html" target="_blank">→ 新华社</a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ② 站内要闻 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">📊</span>
+        <span class="section-title">站内要闻</span>
+        <span class="section-subtitle">小红书热点 · 趋势观察</span>
+      </div>
+      <div class="section-body">
+
+        <div class="trend-item">
+          <div class="trend-rank hot">1</div>
+          <div class="trend-content">
+            <div class="trend-title">#巴基斯坦航天员出舱了 / #神23返回火流星轨迹太帅了 热度159万+</div>
+            <div class="trend-meta">航天科普赛道 · 国家自豪感叙事</div>
+            <div class="trend-obs">💡 趋势观察：神舟23凌晨着陆、巴基斯坦航天员出舱、"航天员带回麦穗甘薯薄荷叶"多条霸榜——航天话题的细节化传播（拉链保暖、太空种植）比宏大叙事更有穿透力。小红书科普博主的黄金切角是"具体的人+具体的物"：一株太空薄荷叶的故事，比十个技术参数更能种草航天情绪。</div>
+            <div class="trend-source"><a href="https://s.weibo.com/weibo?q=%E5%B7%B4%E5%9F%BA%E6%96%AF%E5%9D%A6%E8%88%AA%E5%A4%A9%E5%91%98%E5%87%BA%E8%88%B1%E4%BA%86" target="_blank">→ 微博热搜·巴基斯坦航天员出舱</a></div>
+          </div>
+        </div>
+
+        <div class="trend-item">
+          <div class="trend-rank hot">2</div>
+          <div class="trend-content">
+            <div class="trend-title">#今年是暖冬前冬冷后冬暖 热度159万+，霸榜第一</div>
+            <div class="trend-meta">气象生活赛道 · 冬季消费决策</div>
+            <div class="trend-obs">💡 趋势观察："前冬冷后冬暖"的预报直接改写冬季消费剧本：羽绒服要不要买长款、取暖器囤不囤、滑雪季会不会缩短——天气预期是冬装、家电、出行品类的内容风向标。品牌冬季campaign的节奏应该跟着"体感温度曲线"走，而不是跟着日历走。</div>
+            <div class="trend-source"><a href="https://s.weibo.com/weibo?q=%E4%BB%8A%E5%B9%B4%E6%98%AF%E6%9A%96%E5%86%AC%E5%89%8D%E5%86%B7%E5%90%8E%E5%86%AC%E6%9A%96" target="_blank">→ 微博热搜·暖冬预报</a></div>
+          </div>
+        </div>
+
+        <div class="trend-item">
+          <div class="trend-rank">3</div>
+          <div class="trend-content">
+            <div class="trend-title">#中国男篮致歉 热度54万+，多条相关话题同时在榜</div>
+            <div class="trend-meta">体育情绪赛道 · 高敏感话题</div>
+            <div class="trend-obs">💡 趋势观察：男篮失利致歉+张镇麟错失绝杀+苏群杨鸣发声，体育负面情绪处于峰值。这类话题是品牌借势的雷区——此刻任何"玩梗"都可能引火烧身。但反向思路成立：球迷的失落需要出口，"陪球迷度过低谷"的情感型内容（老球迷故事、基层篮球记录）反而有长尾价值。</div>
+            <div class="trend-source"><a href="https://s.weibo.com/weibo?q=%E4%B8%AD%E5%9B%BD%E7%94%B7%E7%AF%AE%E8%87%B4%E6%AD%89" target="_blank">→ 微博热搜·中国男篮致歉</a></div>
+          </div>
+        </div>
+
+        <div class="trend-item">
+          <div class="trend-rank">4</div>
+          <div class="trend-content">
+            <div class="trend-title">#黄金涨破3700美元大关 热度42万+</div>
+            <div class="trend-meta">理财消费赛道 · "攒金"内容热</div>
+            <div class="trend-obs">💡 趋势观察：金价破关口的讨论里，小红书的独特生态是"攒金豆"笔记——把投资行为拆成每月一颗豆子的仪式感。金融话题在站内被翻译成生活方式语言，这是其他平台没有的转译能力。金饰品牌此刻的内容机会不在"涨了多少"，而在"你的第几颗金豆"。</div>
+            <div class="trend-source"><a href="https://s.weibo.com/weibo?q=%E9%BB%84%E9%87%91%E6%B6%A8%E7%A0%B43700%E7%BE%8E%E5%85%83%E5%A4%A7%E5%85%B3" target="_blank">→ 微博热搜·黄金破3700</a></div>
+          </div>
+        </div>
+
+        <div class="trend-item">
+          <div class="trend-rank">5</div>
+          <div class="trend-content">
+            <div class="trend-title">#段宜恩手写信宣布结婚 热度42万+</div>
+            <div class="trend-meta">粉丝经济赛道 · 真诚叙事</div>
+            <div class="trend-obs">💡 趋势观察：手写信而非工作室声明——艺人生涯重大节点选择最"低科技"的表达方式，反而赢得最大善意。这给品牌公关一个提示：在AI生成内容泛滥的时代，"手写的、笨拙的、具体的"真诚正在溢价。粉丝经济的下一程，拼的是可信度而非完美度。</div>
+            <div class="trend-source"><a href="https://s.weibo.com/weibo?q=%E6%AE%B5%E5%AE%9C%E6%81%A9%E6%89%8B%E5%86%99%E4%BF%A1%E5%AE%A3%E5%B8%83%E7%BB%93%E5%A9%9A" target="_blank">→ 微博热搜·段宜恩手写信</a></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ③ 行业学习 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">📚</span>
+        <span class="section-title">行业学习</span>
+        <span class="section-subtitle">广告 · 商业 · 营销</span>
+      </div>
+      <div class="section-body">
+        <div class="learning-label">今日主题 · 节点制造</div>
+        <div class="learning-title">购物节不是被发现的，是被制造出来的</div>
+        <div class="learning-subtitle">今天就是 Cyber Monday：一个"人造节日"如何长成151亿美元的生意</div>
+        <div class="learning-body">
+          <p>2005年11月28日，美国全国零售联合会旗下的 Shop.org 发布了一份新闻稿，标题里第一次出现"Cyber Monday"这个词。他们观察到一个现象：感恩节假期结束后的第一个星期一，线上销售额总会跳升——人们回到办公室，用上了比家里拨号上网快得多的网络，开始偷偷买圣诞礼物。于是一个本来模糊的消费习惯，被命名、被包装、被推给了所有零售商。</p>
+          <p><strong>命名的那一刻，节日才真正诞生。</strong>零售商们迅速响应：周一专属折扣、邮件推送、限时闪购。二十一年后的今天，Adobe 预测 2026 年 Cyber Monday 线上消费将达151亿美元，超过黑色星期五，成为美国全年最大的线上购物日。一个"观察→命名→仪式化"的循环，凭空造出了一个百亿美元级的消费节点。</p>
+          <p>同样的剧本在别处重演：2009年淘宝把11月11日这个"光棍节"的调侃变成购物狂欢；2015年亚马逊为Prime会员造出Prime Day。它们的共同配方是三步——<strong>找一个已有情绪基础的日历锚点，给它一个可传播的名字，再设计一套全民可参与的仪式动作</strong>（抢购、晒单、倒计时）。折扣只是燃料，仪式才是引擎。</p>
+          <p>而今天的新变量是AI：Perplexity透露其外部token消费已有70%转向Agent——当"让AI替我比价下单"成为习惯，购物节竞争的就不再是用户的时间，而是<strong>用户代理的信任</strong>。价格战打给机器看，意义感留给人看，这会是下一阶段节点营销的分水岭。</p>
+          <p>对平台大事件业务的启示很直接：不要只问"下一个热点是什么"，要问"我们能命名什么"。小红书的机会不在再造一个价格节，而在把站内已经存在的集体情绪——攒金豆、暖冬囤货、演唱会巡礼——命名成属于这个社区的仪式。<strong>节日的最高形态，是让用户觉得"这一天本来就该这样过"。</strong></p>
+        </div>
+        <div class="learning-source">
+          📖 参考来源：
+          <a href="https://en.wikipedia.org/wiki/Cyber_Monday" target="_blank">Wikipedia · Cyber Monday 词条（Shop.org 命名史）</a> ·
+          <a href="https://news.futunn.com/en/post/1005920218/us-online-spending-on-black-friday-reached-13-1-billion" target="_blank">智通财经 · Adobe黑五数据</a> ·
+          <a href="https://usdailyrewards.com/cyber-monday-2026/" target="_blank">北美羊毛快报 · 2026网一各家时间表</a> ·
+          <a href="https://recsysfrontier.substack.com/p/ai-2026-11-30" target="_blank">RecsysFrontier · Perplexity Agent token数据</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 节日词典 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">🎪</span>
+        <span class="section-title">节日词典</span>
+        <span class="section-subtitle">今日登场 · 网络星期一</span>
+      </div>
+
+      <div class="festival-banner-placeholder">🛒💻⚡</div>
+
+      <div class="section-body">
+        <div class="festival-meta">
+          <span class="festival-tag highlight">人造购物节</span>
+          <span class="festival-tag">美国·全球扩散</span>
+          <span class="festival-tag">感恩节后第一个周一</span>
+          <span class="festival-tag">今天正当日</span>
+        </div>
+        <div class="festival-name">网络星期一</div>
+        <div class="festival-name-en">Cyber Monday · 始于2005年 · 2026年11月30日（就是今天）</div>
+
+        <div class="festival-block">
+          <div class="festival-block-title">【过去】一个新闻稿造出来的节日</div>
+          <div class="festival-block-body">
+            <p>2005年，Shop.org（美国全国零售联合会的线上分支）的研究员们盯着销售曲线发现一个规律：感恩节后的星期一，线上订单总会莫名跳升。原因带着浓浓的时代感——假期里人们在家用拨号上网逛商店网站，回到办公室用上宽带，才真正下单。"Cyber Monday"这个词，就在当年11月28日的新闻稿里第一次被印了出来。</p>
+            <p>它不是任何政府或传统设立的节日，<strong>它是零售业给自己写的一个剧本</strong>：第一年是命名，第二年是零售商跟进，第五年成了美国线上购物日的代名词。此后战线不断拉长——从一天变成"Cyber Week"（网络周），从美国扩散到全球，亚马逊、沃尔玛、Best Buy 各自排兵布阵，把感恩节到网一的五天做成了完整的消费战役。</p>
+            <p>历年"主题"其实就是零售史的缩影：2000年代拼的是"线上比线下便宜"，2010年代拼移动端和闪购节奏，2020年代拼的是会员体系、价保服务和AI推荐——节日没变，武器一直在换。</p>
+          </div>
+        </div>
+
+        <div class="festival-block">
+          <div class="festival-block-title">【现在】151亿美元的星期一</div>
+          <div class="festival-block-body">
+            <div class="festival-stats">
+              <div class="festival-stat">
+                <div class="festival-stat-num">$151亿</div>
+                <div class="festival-stat-label">2026网一线上消费预测（Adobe）</div>
+              </div>
+              <div class="festival-stat">
+                <div class="festival-stat-num">$475亿</div>
+                <div class="festival-stat-label">网络周五天总盘预测</div>
+              </div>
+              <div class="festival-stat">
+                <div class="festival-stat-num">$131亿</div>
+                <div class="festival-stat-label">今年黑五实际线上消费</div>
+              </div>
+              <div class="festival-stat">
+                <div class="festival-stat-num">+11.1%</div>
+                <div class="festival-stat-label">黑五同比增速</div>
+              </div>
+              <div class="festival-stat">
+                <div class="festival-stat-num">第22届</div>
+                <div class="festival-stat-label">2005年至今</div>
+              </div>
+            </div>
+            <p>今年的节奏表本身就是运作模式的展示：Amazon 促销持续到11月30日，Walmart 的网一专场11月30日–12月2日纯线上进行，Best Buy、Kohl's 从29日打到30日。<strong>邮件推送唤醒老客、限时闪购制造稀缺、价保退差价消除犹豫</strong>——三板斧二十年来没变，只是执行精度越来越高。</p>
+            <p>文化影响力上，Cyber Monday 已经和"黑色星期五"完成分工：黑五属于商场和凌晨排队的身体记忆，网一属于工位上悄悄下单的屏幕时刻。一个占领街道，一个占领浏览器——它们共同把"感恩节周末"改写成了全球零售业的第一战役。</p>
+          </div>
+        </div>
+
+        <div class="festival-block">
+          <div class="festival-block-title">【未来】当AI替你过购物节</div>
+          <div class="festival-block-body">
+            <p><strong>下一届的变量已经出现：</strong>Perplexity 透露其外部 token 消费70%已转向 Agent，AI购物代理正在接管比价、盯券、下单的全流程。当机器替人抢购，"限时"的稀缺感和"倒计时"的肾上腺素对谁起作用？购物节可能需要重新回答：给人的那部分体验到底是什么。</p>
+            <p>可以预期的方向：价格竞争交给算法，<strong>意义竞争留给人</strong>——礼物的故事、犒赏自己的仪式、和谁一起挑的过程。购物节会从"折扣的战场"慢慢变成"理由的战场"。</p>
+          </div>
+          <div class="festival-insight">
+            <strong>对小红书平台大事件的启发：</strong>Cyber Monday 最值得抄的作业不是折扣，而是它的诞生方式——先观察到一个真实的集体行为（回办公室上网下单），再给它命名，最后用仪式放大。小红书站内从来不缺这样的"无名行为"：月底攒金豆、初雪晒穿搭、演唱会前的应援准备。大事件业务的机会，是成为这些行为的"命名者"而不是"促销者"。价格节能被任何平台复制，但"社区自己的节日"复制不走——这正是内容平台做购物节点时，唯一打得赢货架电商的那张牌。
+          </div>
+        </div>
+
+        <div class="learning-source" style="margin-top:16px; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:12px;">
+          📖 来源：
+          <a href="https://en.wikipedia.org/wiki/Cyber_Monday" target="_blank">Wikipedia · Cyber Monday</a> ·
+          <a href="https://news.futunn.com/en/post/1005920218/us-online-spending-on-black-friday-reached-13-1-billion" target="_blank">智通财经 · Adobe黑五数据</a> ·
+          <a href="https://usdailyrewards.com/cyber-monday-2026/" target="_blank">北美羊毛快报 · 2026网一攻略</a> ·
+          <a href="https://recsysfrontier.substack.com/p/ai-2026-11-30" target="_blank">RecsysFrontier · AI日报</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ 知识增长 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">🌐</span>
+        <span class="section-title">知识增长</span>
+        <span class="section-subtitle">今日策展 · 商业美学</span>
+      </div>
+      <div class="section-body">
+        <div class="knowledge-theme">🎨 主题策展 · 塑造现代商业美学的六位大师</div>
+        <div class="knowledge-headline">谁设计了你的购物车？</div>
+        <div class="knowledge-tagline">「你以为是你在选择商品，其实是他们在半个世纪前就设计了你的目光。」</div>
+
+        <div class="knowledge-intro">
+          今天是 Cyber Monday，全球有几十亿次"点击购买"正在发生。但很少有人意识到：我们对商品的欲望，很大程度上是被一小群设计师和广告人预先编排好的——可乐瓶握在手里的弧度、logo在货架上跳出来的方式、电影开场前那几秒的心跳，都是他们的作品。<br><br>
+          这六个人构成了二十世纪商业美学的完整图谱：<strong>三个人定义了商品如何被渴望，三个人定义了品牌如何被认出</strong>。读懂他们，就读懂了"种草"这件事的视觉底层——在算法出现之前，他们就是人肉的推荐系统。
+        </div>
+
+        <div class="knowledge-cards">
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Leo_Burnett_%281959%29_%28cropped%29.jpg/440px-Leo_Burnett_%281959%29_%28cropped%29.jpg"
+              alt="李奥·贝纳"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">🤠</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">李奥·贝纳</div>
+              <div class="knowledge-card-sub">Leo Burnett · 美国 · 芝加哥广告学派</div>
+              <div class="knowledge-card-work">把一个过滤嘴香烟品牌交给牛仔代言，万宝路从女士烟变成全球最畅销香烟。他信奉"内在戏剧性"——每个产品自带一个故事，广告人的工作是找到它。名言："伸手摘星，即使徒劳无功，也不至一手污泥。"</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Raymond_Loewy_circa_1956.jpg/440px-Raymond_Loewy_circa_1956.jpg"
+              alt="雷蒙德·罗维"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">🚄</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">雷蒙德·罗维</div>
+              <div class="knowledge-card-sub">Raymond Loewy · 法裔美国 · 工业设计之父</div>
+              <div class="knowledge-card-work">可口可乐瓶身的流线、灰狗巴士、空军一号涂装、Lucky Strike烟盒——他让"美国长什么样"有了统一答案。MAYA原则（Most Advanced Yet Acceptable）至今是产品设计的黄金律：足够先进，但还可以接受。</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Paul_rand_loc.jpg/300px-Paul_rand_loc.jpg"
+              alt="保罗·兰德"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">🔷</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">保罗·兰德</div>
+              <div class="knowledge-card-sub">Paul Rand · 美国 · 企业标识现代主义</div>
+              <div class="knowledge-card-work">IBM的条纹、UPS的盾牌、ABC的圆——他把瑞士现代主义带进美国商业，让logo从装饰变成资产。乔布斯为NeXT付他10万美元只做一个方案——要几个备选？不，我直接给你答案。</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Saul_Bass_gesturing%2C_RIT_NandE_Vol11Num19_1979_May10_Complete.jpg/440px-Saul_Bass_gesturing%2C_RIT_NandE_Vol11Num19_1979_May10_Complete.jpg"
+              alt="索尔·巴斯"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">🎬</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">索尔·巴斯</div>
+              <div class="knowledge-card-sub">Saul Bass · 美国 · 片头设计与标识大师</div>
+              <div class="knowledge-card-work">《迷魂记》的螺旋、《惊魂记》的切割线条——他把电影片头从字幕表变成艺术形式，希区柯克的悬疑从第一秒就开始。AT&T的地球、美联航的翅膀也出自他手。他证明了：开场30秒决定整部作品的情绪。</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Milton_Glaser_at_Cooper_Hewitt%2C_Smithsonian_Design_Museum.jpg/440px-Milton_Glaser_at_Cooper_Hewitt%2C_Smithsonian_Design_Museum.jpg"
+              alt="米尔顿·格拉瑟"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">❤️</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">米尔顿·格拉瑟</div>
+              <div class="knowledge-card-sub">Milton Glaser · 美国 · 平面设计师</div>
+              <div class="knowledge-card-work">1977年为深陷财政危机的纽约免费设计了 I♥NY——史上最成功的城市营销符号，至今仍是全球被模仿最多的城市标识。他在出租车后座用红蜡笔画的草图，成了"设计可以拯救一座城"的证据。城市大事件策划的祖师爷。</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Massimo_Vignelli_2.jpg/400px-Massimo_Vignelli_2.jpg"
+              alt="马西莫·维涅里"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">🚇</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">马西莫·维涅里</div>
+              <div class="knowledge-card-sub">Massimo Vignelli · 意大利裔美国 · 系统设计</div>
+              <div class="knowledge-card-work">1972年纽约地铁图把混乱的地下网络变成彩色几何——信息设计的圣经。美国航空的极简标识用了45年。他的信条："如果你能设计一样东西，你就能设计一切。"一致性本身，就是最强的品牌语言。</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="knowledge-coda">
+          六个人，一个共同点：<strong>他们都不在"解释产品"，而在"编排感受"</strong>。贝纳的牛仔卖的不是烟是旷野，格拉瑟的 I♥NY 卖的不是T恤是归属感。今天你在小红书做的每一张主视觉、每一个IP形象、每一场活动的开场装置，都在做同一件事。检验标准也是同一个：把它从语境里抽出来，人们还认得它、还想拥有它吗？I♥NY 做到了，你的活动符号呢？
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  DayPulse 🌱 · 由 Ki 生成 · 每个工作日 09:45 更新
+</footer>
+
+
+<script>
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const btn = document.getElementById('sidebarToggle');
+    const collapsed = sidebar.classList.toggle('collapsed');
+    btn.textContent = collapsed ? '▶' : '◀';
+    btn.title = collapsed ? '展开日期栏' : '收起日期栏';
+    try { localStorage.setItem('daypulse-sidebar', collapsed ? '1' : '0'); } catch(e) {}
+  }
+  // 恢复上次状态
+  try {
+    if (localStorage.getItem('daypulse-sidebar') === '1') {
+      const sidebar = document.getElementById('sidebar');
+      const btn = document.getElementById('sidebarToggle');
+      sidebar.classList.add('collapsed');
+      btn.textContent = '▶';
+      btn.title = '展开日期栏';
+    }
+  } catch(e) {}
+</script>
+</body>
+</html>
