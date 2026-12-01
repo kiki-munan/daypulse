@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DayPulse 🌱 · 2026/12/1</title>
+  <style>
+    :root {
+      --bg: #faf9f6; --surface: #ffffff; --border: #e8e4dc;
+      --text-primary: #1a1a18; --text-secondary: #6b6860; --text-muted: #9e9b94;
+      --accent: #c4653a; --accent-light: #f5ede8; --tag-bg: #f0ede6;
+      --font-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      --font-serif: 'Georgia', 'Noto Serif SC', serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text-primary); font-family: var(--font-sans); min-height: 100vh; }
+    .site-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 40px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .site-title { font-family: var(--font-serif); font-size: 22px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-primary); }
+    .site-title span { color: var(--accent); }
+    .header-date { font-size: 13px; color: var(--text-muted); letter-spacing: 0.06em; }
+    .layout { display: flex; max-width: 1200px; margin: 0 auto; padding: 32px 24px; gap: 32px; }
+    .sidebar { width: 200px; flex-shrink: 0; transition: width 0.25s ease; position: relative; }
+    .sidebar.collapsed { width: 32px; }
+    .sidebar-inner { overflow: hidden; transition: opacity 0.2s ease; }
+    .sidebar.collapsed .sidebar-inner { opacity: 0; pointer-events: none; }
+    .sidebar-label { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 12px; white-space: nowrap; }
+    .date-list { list-style: none; }
+    .date-list li { margin-bottom: 4px; }
+    .date-list a { display: block; padding: 8px 12px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); text-decoration: none; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+    .date-list a:hover, .date-list a.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+    .sidebar-toggle { position: absolute; top: 0; right: -12px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); z-index: 10; transition: background 0.15s, color 0.15s; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .sidebar-toggle:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+    .main-content { flex: 1; min-width: 0; }
+    .day-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 2px solid var(--border); }
+    .day-date { font-size: 28px; font-weight: 700; font-family: var(--font-serif); color: var(--text-primary); }
+    .day-week { font-size: 13px; color: var(--text-muted); }
+    .section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
+    .section-header { padding: 18px 24px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .section-icon { font-size: 16px; }
+    .section-title { font-size: 14px; font-weight: 600; color: var(--text-primary); letter-spacing: 0.03em; }
+    .section-subtitle { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+    .section-body { padding: 20px 24px; }
+    .news-panel { margin-bottom: 20px; }
+    .news-panel:last-child { margin-bottom: 0; }
+    .news-panel-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+    .news-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .news-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .news-item-title { font-size: 13.5px; font-weight: 500; color: var(--text-primary); line-height: 1.5; margin-bottom: 4px; }
+    .news-item-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 6px; }
+    .news-item-link { font-size: 11px; color: var(--accent); text-decoration: none; opacity: 0.8; }
+    .news-item-link:hover { opacity: 1; text-decoration: underline; }
+    .trend-item { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .trend-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .trend-rank { width: 24px; height: 24px; border-radius: 50%; background: var(--tag-bg); color: var(--text-secondary); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .trend-rank.hot { background: var(--accent); color: white; }
+    .trend-content { flex: 1; }
+    .trend-title { font-size: 13.5px; font-weight: 500; margin-bottom: 4px; line-height: 1.4; }
+    .trend-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
+    .trend-obs { font-size: 12px; color: var(--text-secondary); line-height: 1.6; background: var(--tag-bg); padding: 6px 10px; border-radius: 6px; margin-top: 6px; }
+    .trend-source { font-size: 11px; margin-top: 6px; }
+    .trend-source a { color: var(--accent); text-decoration: none; opacity: 0.8; }
+    .trend-source a:hover { opacity: 1; text-decoration: underline; }
+    .learning-label { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; background: var(--accent); color: white; padding: 2px 8px; border-radius: 4px; margin-bottom: 12px; }
+    .learning-title { font-size: 18px; font-weight: 700; font-family: var(--font-serif); color: var(--text-primary); margin-bottom: 6px; line-height: 1.4; }
+    .learning-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+    .learning-body { font-size: 13.5px; color: var(--text-secondary); line-height: 1.8; }
+    .learning-body p { margin-bottom: 10px; }
+    .learning-body strong { color: var(--text-primary); }
+    .learning-source { margin-top: 16px; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 12px; }
+    .learning-source a { color: var(--accent); text-decoration: none; }
+    .learning-source a:hover { text-decoration: underline; }
+    .festival-banner { width: 100%; height: 180px; object-fit: cover; object-position: center; display: block; background: var(--tag-bg); }
+    .festival-banner-placeholder { width: 100%; height: 180px; display: flex; align-items: center; justify-content: center; font-size: 48px; background: linear-gradient(135deg, #1a1a2e 0%, #c4653a 60%, #f5ede8 100%); }
+    .festival-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; margin-top: 20px; }
+    .festival-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; background: var(--tag-bg); color: var(--text-muted); }
+    .festival-tag.highlight { background: var(--accent); color: white; }
+    .festival-name { font-size: 22px; font-weight: 700; font-family: var(--font-serif); color: var(--text-primary); margin-bottom: 4px; }
+    .festival-name-en { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+    .festival-block { margin-bottom: 20px; }
+    .festival-block:last-child { margin-bottom: 0; }
+    .festival-block-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .festival-block-body { font-size: 13.5px; color: var(--text-secondary); line-height: 1.8; }
+    .festival-block-body p { margin-bottom: 8px; }
+    .festival-block-body strong { color: var(--text-primary); }
+    .festival-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
+    .festival-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .festival-stat-num { font-size: 18px; font-weight: 700; color: var(--accent); font-family: var(--font-serif); }
+    .festival-stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .festival-insight { background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 12px 16px; margin-top: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+    .festival-insight strong { color: var(--accent); }
+    .knowledge-theme { display: inline-block; font-size: 11px; color: var(--text-muted); background: var(--tag-bg); padding: 3px 10px; border-radius: 20px; margin-bottom: 14px; letter-spacing: 0.04em; }
+    .knowledge-headline { font-size: 20px; font-weight: 700; font-family: var(--font-serif); color: var(--text-primary); margin-bottom: 6px; }
+    .knowledge-tagline { font-size: 13px; color: var(--accent); font-style: italic; margin-bottom: 16px; }
+    .knowledge-intro { font-size: 13.5px; color: var(--text-secondary); line-height: 1.8; margin-bottom: 18px; }
+    .knowledge-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .knowledge-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .knowledge-card-img { width: 100%; height: 130px; object-fit: cover; object-position: top; background: var(--tag-bg); display: block; }
+    .knowledge-card-img-placeholder { width: 100%; height: 130px; background: linear-gradient(135deg, var(--tag-bg) 0%, var(--border) 100%); display: flex; align-items: center; justify-content: center; font-size: 32px; }
+    .knowledge-card-body { padding: 12px; }
+    .knowledge-card-name { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px; }
+    .knowledge-card-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+    .knowledge-card-work { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+    .knowledge-coda { font-size: 13px; color: var(--text-secondary); line-height: 1.8; border-left: 3px solid var(--accent); padding-left: 14px; font-style: italic; }
+    .site-footer { text-align: center; padding: 32px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 24px; }
+    @media (max-width: 768px) { .layout { flex-direction: column; padding: 16px; } .sidebar { width: 100%; } .site-header { padding: 16px 20px; } .knowledge-cards { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-title">DayPulse <span>🌱</span></div>
+  <div class="header-date">每个工作日 09:45 更新</div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <button class="sidebar-toggle" id="sidebarToggle" title="收起/展开" onclick="toggleSidebar()">◀</button>
+    <div class="sidebar-inner">
+    <div class="sidebar-label">归档日期</div>
+    <ul class="date-list">
+      <li><a href="/daypulse/2026/12/1/index.html" class="active">2026 / 12 / 1</a></li>
+      <li><a href="/daypulse/2026/11/30/index.html">2026 / 11 / 30</a></li>
+      <li><a href="/daypulse/2026/11/27/index.html">2026 / 11 / 27</a></li>
+      <li><a href="/daypulse/2026/11/26/index.html">2026 / 11 / 26</a></li>
+      <li><a href="/daypulse/2026/11/25/index.html">2026 / 11 / 25</a></li>
+      <li><a href="/daypulse/2026/11/24/index.html">2026 / 11 / 24</a></li>
+      <li><a href="/daypulse/2026/11/23/index.html">2026 / 11 / 23</a></li>
+    </ul>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="day-header">
+      <div class="day-date">2026 · 12 · 01</div>
+      <div class="day-week">星期二 · 世界艾滋病日</div>
+    </div>
+
+    <!-- ① 新闻拼盘 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">🗞</span>
+        <span class="section-title">新闻拼盘</span>
+        <span class="section-subtitle">今日精选 · 6 板块</span>
+      </div>
+      <div class="section-body">
+
+        <div class="news-panel">
+          <div class="news-panel-title">宏观 · 经济</div>
+          <div class="news-item">
+            <div class="news-item-title">11月制造业PMI 49.4%，前十月社零同比+1.0%，21经济网评论：预期转强须迈过三道坎</div>
+            <div class="news-item-desc">国家统计局数据显示，11月制造业采购经理指数49.4%，仍处收缩区间；1-10月社会消费品零售总额同比增长1.0%（扣除汽车后+2.8%），固定资产投资下降8.1%。21经济网评论指出，消费、投资与预期的修复仍需政策持续加力，"预期转强"是下一阶段的核心命题。</div>
+            <a class="news-item-link" href="https://www.21jingji.com/article/20261201/f0f92da6e35e99a1be390931c4da0448.html" target="_blank">→ 21经济网</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">今日财经日历：黄仁勋出席美国众议院听证会，中国11月RatingDog制造业PMI今晨公布</div>
+            <div class="news-item-desc">12月1日重点关注：黄仁勋就芯片出口与国家安全议题接受美国众议院质询（"黄仁勋被质询"已登微博热搜）；09:45中国11月RatingDog制造业PMI出炉；隔夜美股半导体板块大幅下跌，市场情绪与政策不确定性共振。</div>
+            <a class="news-item-link" href="https://shishixinwen.news/news/jin10/20261201065000001800" target="_blank">→ 金十数据（NewsNow）</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">科技 · AI</div>
+          <div class="news-item">
+            <div class="news-item-title">Amodei发布AI立法五原则：Anthropic将下一代模型预训练推迟至少六周</div>
+            <div class="news-item-desc">Dario Amodei在《We Must Pace the Frontier, Part 2》中提出风险评估、政府测试审计、嵌入评估员、RSI速度限制、能力门槛限速五项立法原则，并披露Anthropic因误用分类器未达标推迟新模型发布、设立14天RSI等待期等自愿安全行动。前沿实验室罕见地主动"踩刹车"。</div>
+            <a class="news-item-link" href="https://aihot.news/items/v8ll2kxqcobo35vsfut7bu42i" target="_blank">→ AIHOT</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">OpenAI提出超级智能控制原则：为AI相对人类的智能水平设"可演进上限"</div>
+            <div class="news-item-desc">OpenAI发文《People Must Remain in Control of the Future》，主张跨越能力阈值前须先证明具备足够防护措施，并呼吁各前沿实验室共建超级智能共享安全标准。与Anthropic同日发声，"安全叙事"正成为头部AI公司的竞争新维度。</div>
+            <a class="news-item-link" href="https://aihot.news/items/yyd2gojnyx854l0x6zjzmgrq4" target="_blank">→ AIHOT</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">字节Seed发布Seed Audio 1.5：6分钟长音频生成、人声/音效分轨，瞄准影视广告生产</div>
+            <div class="news-item-desc">新模型支持视频模态参考与30多语种视频翻配，可独立输出人声、音效、环境声分轨，纯人声分轨可用率超96%。已上线即梦、剪映，API本周登陆火山引擎——AI音频从"玩具"走向专业生产管线，内容行业的配音与音效成本结构将被重写。</div>
+            <a class="news-item-link" href="https://aihot.news/items/iofe1mxlvbgk8liiwyrcs5ew3" target="_blank">→ AIHOT</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">行业 · 消费</div>
+          <div class="news-item">
+            <div class="news-item-title">TrendForce：Q4部分消费级MLCC价格或涨25%-30%，三星电机首次拒绝降价要求</div>
+            <div class="news-item-desc">财联社早间精选援引TrendForce预测，被动元件供需趋紧，第四季度部分消费级MLCC芯片价格将上涨25%至30%。上游元器件涨价向消费电子终端传导的链条值得警惕——手机、PC、智能硬件的明年定价策略或受波及。</div>
+            <a class="news-item-link" href="https://nvdium.com/zh-CN/articles/201215031" target="_blank">→ 财联社早间新闻精选</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">曝追觅业务停摆近两月，登上微博热搜</div>
+            <div class="news-item-desc">"曝追觅业务停摆近两月"话题热度20万+。作为近年高速扩张的清洁电器与个护品牌，追觅若出现经营波动，将折射耐消赛道在需求疲软期的现金流压力。目前为爆料信息，尚待官方回应，建议持续跟踪。</div>
+            <a class="news-item-link" href="https://tophub.today/n/KqndgxeLl9" target="_blank">→ 微博热搜榜（今日热榜）</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">娱乐 · 文化</div>
+          <div class="news-item">
+            <div class="news-item-title">"现在黄渤等顶级演员也接不到戏了"引热议，编剧汪海林反驳：也就你们信</div>
+            <div class="news-item-desc">话题热度24万+，折射影视行业产能收缩期的集体焦虑；汪海林公开质疑该说法，认为顶级演员的项目选择权与公众想象不同。开机率下行、平台降本增效的大背景下，"头部演员无戏可拍"的叙事本身已成为一种行业情绪指标。</div>
+            <a class="news-item-link" href="https://tophub.today/n/KqndgxeLl9" target="_blank">→ 微博热搜榜（今日热榜）</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">"大宋大明发饰两个极端"登上热搜，古装剧美学考据进入大众讨论场</div>
+            <div class="news-item-desc">网友对比宋代发饰的素雅克制与明代发饰的繁复华丽，话题热度20万+。从《梦华录》到待播古装大剧，服化道考据已从剧迷圈层溢出为大众审美议题——"历史质感"正在成为古装内容的核心竞争力与营销抓手。</div>
+            <a class="news-item-link" href="https://tophub.today/n/KqndgxeLl9" target="_blank">→ 微博热搜榜（今日热榜）</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">品牌 · 营销</div>
+          <div class="news-item">
+            <div class="news-item-title">华为Mate90系列"拍出非遗真实感"：5位非遗创作者出镜，反过度修饰的影像叙事</div>
+            <div class="news-item-desc">华为终端发布Mate90系列非遗主题短片与幕后特辑，邀请手影戏、唢呐、民族舞等5位非遗创作者讲述"真实本无标准答案"，以第三代红枫原色摄像头在火把、逆光等复杂光源下的表现承载"活人感"主张。话题热度60万+，是"技术卖点×文化叙事"的高完成度样本。</div>
+            <a class="news-item-link" href="https://www.sina.cn/weibo/detail/5371106422951555.html" target="_blank">→ 新浪新闻</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">苹果为世界艾滋病日发布5款(PRODUCT)RED新品，合作20年累计筹款超2.5亿美元</div>
+            <div class="news-item-desc">11月30日苹果宣布推出五款(RED)产品，纪念与(RED)合作20周年。苹果及其用户20年来为全球基金筹集超2.5亿美元，用于艾滋病检测、预防与治疗。(RED)模式证明：公益可以内嵌于商品交易本身，而非游离于商业之外。</div>
+            <a class="news-item-link" href="https://www.macrumors.com/2026/11/30/apple-announces-five-new-red-products/" target="_blank">→ MacRumors</a>
+          </div>
+        </div>
+
+        <div class="news-panel">
+          <div class="news-panel-title">国际 · 地缘</div>
+          <div class="news-item">
+            <div class="news-item-title">金正恩乘专列启程对中国进行国事访问，李雪主及多位高官随行</div>
+            <div class="news-item-desc">据朝中社12月1日报道，金正恩11月30日晚乘专列离开平壤，应中方邀请对中国进行国事访问，日媒称专列已于1日凌晨驶入中国境内。此访是东北亚格局的重要信号，微博相关话题热度44万+，后续会谈议题与成果值得密切关注。</div>
+            <a class="news-item-link" href="https://www.thepaper.cn/newsDetail_forward_34597524" target="_blank">→ 澎湃新闻</a>
+          </div>
+          <div class="news-item">
+            <div class="news-item-title">伊朗遭遇历史性货币贬值，里亚尔汇率再创新低</div>
+            <div class="news-item-desc">"伊朗遭遇历史性货币贬值"登上微博热搜（热度19万+）。制裁叠加通胀与地区局势压力，伊朗货币购买力持续坍塌，民生与地区稳定的连锁反应值得观察。</div>
+            <a class="news-item-link" href="https://tophub.today/n/KqndgxeLl9" target="_blank">→ 微博热搜榜（今日热榜）</a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ② 站内要闻 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">📊</span>
+        <span class="section-title">站内要闻</span>
+        <span class="section-subtitle">小红书热点 · 趋势观察</span>
+      </div>
+      <div class="section-body">
+
+        <div class="trend-item">
+          <div class="trend-rank hot">1</div>
+          <div class="trend-content">
+            <div class="trend-title">#华为Mate90拍出非遗真实感 热度60万+</div>
+            <div class="trend-meta">数码新品 × 非遗文化 · 品牌内容赛道</div>
+            <div class="trend-obs">💡 趋势观察：华为把"影像参数"翻译成"非遗创作者眼里的真实"，正是小红书最吃的内容语法——具体的人、具体的手艺、具体的光。可以预期站内将涌现一波"手机拍非遗/拍人文"的跟拍内容与教程笔记。对品牌方的启发：技术卖点不要直接讲，找一个文化载体让它"被看见"；对创作者：人文纪实向的手机摄影是近期明确的流量洼地。</div>
+            <div class="trend-source"><a href="https://www.sina.cn/weibo/detail/5371106422951555.html" target="_blank">→ 新浪新闻·华为Mate90非遗影像</a></div>
+          </div>
+        </div>
+
+        <div class="trend-item">
+          <div class="trend-rank hot">2</div>
+          <div class="trend-content">
+            <div class="trend-title">#iPhone18全球首发9G内存 热度50万+</div>
+            <div class="trend-meta">数码爆料 · 端侧AI叙事</div>
+            <div class="trend-obs">💡 趋势观察："9G内存"这个反常规数字本身就是话题引擎——背后指向端侧大模型对内存的胃口。数码爆料在小红书的传播路径通常是"参数猎奇→科普解读→换机决策"，站内数码博主可提前布局"为什么AI手机需要更大内存"的解释型内容，承接从微博溢出的搜索需求。</div>
+            <div class="trend-source"><a href="https://tophub.today/n/KqndgxeLl9" target="_blank">→ 微博热搜榜（今日热榜）</a></div>
+          </div>
+        </div>
+
+        <div class="trend-item">
+          <div class="trend-rank">3</div>
+          <div class="trend-content">
+            <div class="trend-title">#AI漫剧裁掉最会用AI的人 热度22万+</div>
+            <div class="trend-meta">AI内容生产 · 职业焦虑议题</div>
+            <div class="trend-obs">💡 趋势观察：一部播放量近20亿的AI漫剧背后，制作公司裁掉了三分之二的员工——最先被裁的恰是把AI工作流打磨到极致的先行者。这类"技能贬值"叙事在小红书职场/自由职业赛道有极强的共鸣势能，预计将衍生"AI时代什么技能保值"的讨论潮。内容团队与其焦虑工具迭代，不如把选题对准"判断力与审美"这些模型替代不了的层面。</div>
+            <div class="trend-source"><a href="https://www.sina.cn/weibo/detail/5371129560826910.html" target="_blank">→ 新浪新闻·AI漫剧裁员讨论</a></div>
+          </div>
+        </div>
+
+        <div class="trend-item">
+          <div class="trend-rank">4</div>
+          <div class="trend-content">
+            <div class="trend-title">#大宋大明发饰两个极端 热度20万+</div>
+            <div class="trend-meta">古装美学 · 汉服/国风赛道</div>
+            <div class="trend-obs">💡 趋势观察：宋的素雅与明的繁丽被网友做成对比图疯传，说明"考据型审美"已成国风内容的新门槛。小红书汉服、发簪手作、古装仿妆赛道可直接承接：宋代极简发饰教程、明代狄髻头面科普都是现成选题。对平台大事件而言，"一个朝代的审美性格"是比泛泛"国风"更锋利的策划切口。</div>
+            <div class="trend-source"><a href="https://tophub.today/n/KqndgxeLl9" target="_blank">→ 微博热搜榜（今日热榜）</a></div>
+          </div>
+        </div>
+
+        <div class="trend-item">
+          <div class="trend-rank">5</div>
+          <div class="trend-content">
+            <div class="trend-title">#十二月 热度16万+ · 年末仪式感内容开闸</div>
+            <div class="trend-meta">季节情绪 · 仪式感/总结赛道</div>
+            <div class="trend-obs">💡 趋势观察：12月1日清晨，"十二月"准时冲上热搜——这是每年最稳定的情绪节点之一。"2026最后31天""十二月你好""年度清单冲刺"类笔记将在站内集中爆发。品牌与创作者的窗口期就在今明两天：年末内容的第一波流量属于最早把"倒计时仪式感"做具体的人，而非最精致的人。</div>
+            <div class="trend-source"><a href="https://tophub.today/n/KqndgxeLl9" target="_blank">→ 微博热搜榜（今日热榜）</a></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ③ 行业学习 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">📚</span>
+        <span class="section-title">行业学习</span>
+        <span class="section-subtitle">广告 · 商业 · 营销</span>
+      </div>
+      <div class="section-body">
+        <div class="learning-label">今日主题 · AI与创意劳动</div>
+        <div class="learning-title">第一批靠AI短剧发财的人，已经被裁员了</div>
+        <div class="learning-subtitle">当"会用AI"从稀缺技能变成出厂设置，创意人的护城河在哪里？</div>
+        <div class="learning-body">
+          <p>杭州有家公司叫壹横壹竖。2025年从真人短剧杀入AI漫剧，第一部作品就在红果漫剧榜连霸八天第一，团队三个月从20多人扩到100多人，一部剧播放量逼近20亿。然后——这家公司开始裁掉三分之二的员工。</p>
+          <p>被裁的不是不会用AI的人，恰恰是<strong>最会用AI的人</strong>。那些熬大夜打磨提示词、死磕工作流、帮行业踩通路线的先行者，在一次模型版本更新后发现：自己引以为傲的手艺，变成了新模型的一个默认按钮。从"掌握核心科技"到"沦为廉价耗材"，硅谷程序员走了两三年的路，AI漫剧行业只用了十几个月。</p>
+          <p>这件事对营销与内容行业的警示是结构性的：<strong>工具熟练度的溢价，正在以月为单位折旧</strong>。去年"会用Midjourney"还能写进简历亮点，今年它和"会用搜索引擎"一样不值钱。每一次模型迭代，都在把上一代"专家经验"压缩成免费功能。</p>
+          <p>但故事还有另一半。被压缩的是"执行层技能"，没有被压缩的是：<strong>判断什么内容值得做、理解观众为什么流泪、知道一个品牌该以什么姿态说话</strong>。AI漫剧公司裁掉的是流水线上的提示词工人，留下的是能定义"下一部剧讲什么"的人。工具越平权，品味越稀缺。</p>
+          <p>对内容团队的实操建议：把培训预算从"工具操作课"转向"叙事、审美与用户理解"；把个人作品集的重心从"我用AI做了什么"转向"我为什么这么做、效果如何"。<strong>模型会过时，对人的理解不会。</strong>这或许是AI时代唯一保值的职业资产。</p>
+        </div>
+        <div class="learning-source">
+          📖 参考来源：
+          <a href="https://m.huxiu.com/article/4909254.html" target="_blank">虎嗅《第一批靠AI短剧发财的人，已经被裁员了》（APPSO）</a> ·
+          <a href="https://www.sina.cn/weibo/detail/5371129560826910.html" target="_blank">新浪新闻·微博热议</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 节日词典 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">🎪</span>
+        <span class="section-title">节日词典</span>
+        <span class="section-subtitle">今日登场 · 世界艾滋病日</span>
+      </div>
+
+      <div class="festival-banner-placeholder">🎗️❤️🌍</div>
+
+      <div class="section-body">
+        <div class="festival-meta">
+          <span class="festival-tag highlight">全球公共卫生日</span>
+          <span class="festival-tag">每年12月1日</span>
+          <span class="festival-tag">始于1988年</span>
+          <span class="festival-tag">商业向善样本</span>
+        </div>
+        <div class="festival-name">世界艾滋病日 × (RED)</div>
+        <div class="festival-name-en">World AIDS Day · 第一个全球性卫生日，与一场持续20年的商业向善实验</div>
+
+        <div class="festival-block">
+          <div class="festival-block-title">【过去】从日内瓦的两位新闻官，到一条红丝带</div>
+          <div class="festival-block-body">
+            <p>1987年8月，日内瓦。世界卫生组织全球艾滋病规划的两位新闻官James Bunn与Thomas Netter，面对一个传播难题：艾滋病恐惧正在蔓延，但公众讨论充满污名。他们提出一个朴素的想法——<strong>给这件事一个固定的日子</strong>，让全世界每年在同一天谈论它。1988年12月1日，第一个世界艾滋病日诞生，这是人类历史上第一个全球性卫生日。</p>
+            <p>1991年，纽约一群艺术家组成的Visual AIDS小组设计了<strong>红丝带</strong>——一个倒V形的简单符号，佩戴它意味着"我关心，我不歧视"。它可能是史上最成功的公益视觉符号：无需翻译、无需解释、成本几乎为零，却出现在奥斯卡红毯、摇滚演唱会和各国政要的西装领口上。</p>
+            <p>2006年，U2主唱Bono与活动家Bobby Shriver创立(RED)，提出一个当时颇具争议的命题：<strong>"这是商业企业，不是慈善机构"</strong>——品牌销售(RED)联名产品，将部分利润注入全球基金。苹果、Gap、阿玛尼相继加入。历年主题从"End inequalities. End AIDS."（2021）到"Equalize"（2022）再到"Let Communities Lead"（2023），始终围绕同一个内核：消除不平等与污名。</p>
+          </div>
+        </div>
+
+        <div class="festival-block">
+          <div class="festival-block-title">【现在】7.85亿美元：善意如何被设计成商业模式</div>
+          <div class="festival-block-body">
+            <div class="festival-stats">
+              <div class="festival-stat">
+                <div class="festival-stat-num">1988</div>
+                <div class="festival-stat-label">首个全球卫生日</div>
+              </div>
+              <div class="festival-stat">
+                <div class="festival-stat-num">~4000万</div>
+                <div class="festival-stat-label">全球HIV感染者（UNAIDS）</div>
+              </div>
+              <div class="festival-stat">
+                <div class="festival-stat-num">$7.85亿</div>
+                <div class="festival-stat-label">(RED)累计筹款（至2025.1）</div>
+              </div>
+              <div class="festival-stat">
+                <div class="festival-stat-num">$2.5亿</div>
+                <div class="festival-stat-label">苹果20年累计贡献</div>
+              </div>
+              <div class="festival-stat">
+                <div class="festival-stat-num">20年</div>
+                <div class="festival-stat-label">苹果×(RED)合作时长</div>
+              </div>
+            </div>
+            <p>(RED)的运作模式值得每个营销人拆解：品牌获得一个<strong>高辨识度的红色视觉资产</strong>与道德好感，消费者获得"购买即参与"的低门槛行动入口，全球基金获得可持续的资金流——三方各取所需，善意因此不依赖一次性募捐的热情。在(RED)诞生前，企业给全球基金的捐款总额只有500万美元；而这个机制运转近二十年后，数字变成了7.85亿。</p>
+            <p>就在昨天（11月30日），苹果发布五款新的(PRODUCT)RED产品迎接今天的世界艾滋病日——红色表带、红色手机壳、红色耳机。没有悲情叙事，没有道德绑架，只有"你本来就要买，不如买这个"。<strong>把公益做成产品机制，而不是campaign</strong>，这是它跑赢无数公益营销的原因。</p>
+          </div>
+        </div>
+
+        <div class="festival-block">
+          <div class="festival-block-title">【未来】下一个20年，与对小红书大事件的启发</div>
+          <div class="festival-block-body">
+            <p>全球艾滋病防治正处于关键期：资金缺口扩大、部分国家防治项目中断，UNAIDS警告2030年终结艾滋病流行的目标面临脱轨风险。世界艾滋病日的下一个阶段命题，是如何在注意力稀缺的时代让"不性感的公共卫生议题"持续获得资源——这恰恰是内容平台最擅长的事。</p>
+          </div>
+          <div class="festival-insight">
+            <strong>对小红书平台大事件的启发：</strong>其一，<strong>超级符号的力量</strong>——红丝带证明，一个零成本、可佩戴、自解释的视觉符号，比一百句口号走得更远；平台公益IP应该先设计"用户愿意主动佩戴/展示的东西"。其二，<strong>参与机制优于劝捐机制</strong>——(RED)把善意嵌进交易，小红书可以把善意嵌进内容行为：发一篇笔记、带一个话题、完成一次互动即触发品牌配捐，让"举手之劳"成为公益入口。其三，<strong>长期主义本身就是叙事</strong>——苹果×(RED)的20周年之所以动人，是因为"坚持"在营销世界里是最稀缺的素材；平台大事件IP若能承诺并兑现"十年之约"，时间会替你完成最好的传播。
+          </div>
+        </div>
+
+        <div class="learning-source" style="margin-top:16px; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:12px;">
+          📖 来源：
+          <a href="https://www.macrumors.com/2026/11/30/apple-announces-five-new-red-products/" target="_blank">MacRumors·苹果(RED)二十周年新品</a> ·
+          <a href="https://www.world-today-news.com/apple-launches-five-new-red-products-for-world-aids-day/" target="_blank">World Today News·(RED)筹款数据</a> ·
+          <a href="https://www.unaids.org/en/resources/fact-sheet" target="_blank">UNAIDS·全球艾滋病数据概览</a> ·
+          <a href="https://www.red.org/" target="_blank">(RED)官网</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ 知识增长 -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-icon">🌐</span>
+        <span class="section-title">知识增长</span>
+        <span class="section-subtitle">今日策展 · 影视服装美学</span>
+      </div>
+      <div class="section-body">
+        <div class="knowledge-theme">🧵 主题策展 · 六位定义银幕美学的服装设计师</div>
+        <div class="knowledge-headline">戏服之上：从伊迪丝·海德到张叔平，针脚里的电影史</div>
+        <div class="knowledge-tagline">「服装不是演员穿的东西，是角色没说出口的话。」</div>
+
+        <div class="knowledge-intro">
+          今天"大宋大明发饰两个极端"登上热搜，让我们忽然意识到：观众对银幕美学的鉴赏力，已经精细到一根发簪的形制。而这份鉴赏力的背后，站着一个长期隐身的职业——电影服装设计师。他们用布料写人物小传：一条旗袍的立领高度是压抑，一件龙袍的褪色程度是权力的黄昏。<br><br>
+          从好莱坞黄金时代到华语电影的新东方主义，这六个人构成了一张完整的银幕美学地图。看懂他们，你就看懂了<strong>为什么有些画面一眼万年，有些画面转身即忘</strong>——这也是所有内容视觉工作共同的底层功课。
+        </div>
+
+        <div class="knowledge-cards">
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Edith_Head_%281976%29.jpg/440px-Edith_Head_%281976%29.jpg"
+              alt="伊迪丝·海德"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">🎬</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">伊迪丝·海德</div>
+              <div class="knowledge-card-sub">Edith Head · 美国 · 8座奥斯卡</div>
+              <div class="knowledge-card-work">好莱坞黄金时代的"服装女王"，34次提名、8次获奖，至今是奥斯卡史上获奖最多的女性。《罗马假日》里赫本的白衬衫与伞裙，定义了"公主的朴素"。她说：衣服要让人看出你是女人，也要让人看出你是淑女。</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Milena_Canonero_at_the_Locarno_Film_Festival%2C_Switzerland%2C_10_August_2025_01.jpg/440px-Milena_Canonero_at_the_Locarno_Film_Festival%2C_Switzerland%2C_10_August_2025_01.jpg"
+              alt="米莱娜·卡诺内罗"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">👑</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">米莱娜·卡诺内罗</div>
+              <div class="knowledge-card-sub">Milena Canonero · 意大利 · 4座奥斯卡</div>
+              <div class="knowledge-card-work">库布里克的《巴里·林登》、韦斯·安德森的《布达佩斯大饭店》都出自她手。她能把18世纪烛光下的绸缎做出油画质感，也能用粉紫色制服搭建一个童话般的虚构欧洲——"年代感"与"风格化"的两极，她各占一极。</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Sandy_Powell_%28Berlin_Film_Festival_2011%29.jpg/440px-Sandy_Powell_%28Berlin_Film_Festival_2011%29.jpg"
+              alt="桑迪·鲍威尔"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">🌹</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">桑迪·鲍威尔</div>
+              <div class="knowledge-card-sub">Sandy Powell · 英国 · 3座奥斯卡</div>
+              <div class="knowledge-card-work">《莎翁情史》《飞行家》《年轻的维多利亚》三度封后，《卡罗尔》里50年代纽约的克制呢绒出自她手。她的方法论是"先读剧本一百遍"——服装的答案永远在文本里，不在秀场上。</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <img class="knowledge-card-img"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Ruth_E._Carter_-_Sinners.jpg/440px-Ruth_E._Carter_-_Sinners.jpg"
+              alt="露丝·E·卡特"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <div class="knowledge-card-img-placeholder" style="display:none;">🐆</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">露丝·E·卡特</div>
+              <div class="knowledge-card-sub">Ruth E. Carter · 美国 · 2座奥斯卡</div>
+              <div class="knowledge-card-work">《黑豹》与《黑豹2》两度获奖，是首位拿下奥斯卡最佳服装设计的非裔美国人。她把非洲部落纹样、未来科技与高级时装熔成"非洲未来主义"——瓦坎达的每一件衣服都在回答：一个未被殖民的非洲会穿什么？</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <div class="knowledge-card-img-placeholder">🐉</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">叶锦添</div>
+              <div class="knowledge-card-sub">Tim Yip · 中国 · 奥斯卡最佳艺术指导</div>
+              <div class="knowledge-card-work">《卧虎藏龙》让竹林与青衫成为世界眼中的东方。他提出"新东方主义"——不是复刻传统，而是把传统的基因重组进当代视觉。从李安到吴宇森，他证明华语美学可以既古老又先锋。</div>
+            </div>
+          </div>
+
+          <div class="knowledge-card">
+            <div class="knowledge-card-img-placeholder">✂️</div>
+            <div class="knowledge-card-body">
+              <div class="knowledge-card-name">张叔平</div>
+              <div class="knowledge-card-sub">William Chang · 中国香港 · 王家卫御用</div>
+              <div class="knowledge-card-work">《花样年华》里苏丽珍的二十多套旗袍，是华语电影最著名的"服装叙事"——每一套的花色都是情绪的密码。凭《一代宗师》获奥斯卡提名。他身兼剪辑、美术、服装三职，是"作者电影"背后最完整的视觉作者。</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="knowledge-coda">
+          六位大师共享同一条工作信条：<strong>服装是角色的第二层皮肤，不是演员的漂亮衣服</strong>。海德读剧本、鲍威尔读一百遍剧本、张叔平把情绪缝进旗袍开衩的高度——所有伟大的视觉工作都始于对"人"的深读。今天热搜上争论宋明发饰的网友们，其实已经在用大师们的标准看剧了。对内容创作者而言，这是最好的时代信号：观众的眼睛越来越毒，而"考据的诚意"正在成为最便宜的奢侈品。你的下一张主视觉、下一场活动置景，经得起一根发簪的审视吗？
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  DayPulse 🌱 · 由 Ki 生成 · 每个工作日 09:45 更新
+</footer>
+
+
+<script>
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const btn = document.getElementById('sidebarToggle');
+    const collapsed = sidebar.classList.toggle('collapsed');
+    btn.textContent = collapsed ? '▶' : '◀';
+    btn.title = collapsed ? '展开日期栏' : '收起日期栏';
+    try { localStorage.setItem('daypulse-sidebar', collapsed ? '1' : '0'); } catch(e) {}
+  }
+  // 恢复上次状态
+  try {
+    if (localStorage.getItem('daypulse-sidebar') === '1') {
+      const sidebar = document.getElementById('sidebar');
+      const btn = document.getElementById('sidebarToggle');
+      sidebar.classList.add('collapsed');
+      btn.textContent = '▶';
+      btn.title = '展开日期栏';
+    }
+  } catch(e) {}
+</script>
+</body>
+</html>
